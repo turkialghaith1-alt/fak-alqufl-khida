@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>فك القفل - خداع</title>
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --accent: #38bdf8;
+      --accent2: #22c55e;
+      --danger: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background: radial-gradient(circle at top, #1e293b, var(--bg));
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .app {
+      width: 100%;
+      max-width: 440px;
+      background: rgba(30, 41, 59, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 24px;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+    }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .badge {
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    h1 { margin: 0 0 6px; font-size: 24px; }
+    p.desc { margin: 0 0 18px; color: var(--muted); font-size: 14px; line-height: 1.6; }
+    .lock-box {
+      background: #0f172a;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 18px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .clue { font-size: 15px; font-weight: 600; margin-bottom: 12px; color: #e2e8f0; }
+    .inputs {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      direction: ltr;
+      margin-bottom: 12px;
+    }
+    .inputs input {
+      width: 52px;
+      height: 58px;
+      text-align: center;
+      font-size: 24px;
+      font-weight: 700;
+      border-radius: 12px;
+      border: 2px solid #334155;
+      background: #1e293b;
+      color: var(--text);
+      outline: none;
+    }
+    .inputs input:focus { border-color: var(--accent); }
+    button {
+      width: 100%;
+      padding: 14px;
+      border: 0;
+      border-radius: 14px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--accent);
+      color: #0f172a;
+    }
+    button:active { transform: scale(0.99); }
+    .msg {
+      min-height: 24px;
+      margin-top: 12px;
+      font-size: 14px;
+      text-align: center;
+      font-weight: 600;
+    }
+    .ok { color: var(--accent2); }
+    .err { color: var(--danger); }
+    .hint {
+      margin-top: 14px;
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="top">
+      <span class="badge" id="levelBadge">المرحلة 1 / 5</span>
+      <span class="badge" id="scoreBadge">النقاط: 0</span>
+    </div>
+    <h1>فك القفل - خداع</h1>
+    <p class="desc">انتبه للخداع البصري والمنطقي قبل إدخال الرمز.</p>
+
+    <div class="lock-box">
+      <div class="clue" id="clueText"></div>
+      <div class="inputs" id="inputsBox"></div>
+      <button id="checkBtn">تحقق من القفل</button>
+      <div class="msg" id="msgText"></div>
+    </div>
+
+    <div class="hint" id="hintText"></div>
+  </div>
+
+  <script>
+    const levels = [
+      { code: "1234", clue: "أصغر 4 أرقام متتالية تصاعديًا.", hint: "ابدأ من 1" },
+      { code: "2026", clue: "السنة الحالية في هذه الجولة.", hint: "أربعة أرقام" },
+      { code: "0070", clue: "الرقم السري يبدأ بصفرين وينتهي بصفر.", hint: "الوسط 7" },
+      { code: "9900", clue: "أكبر رقمين ثم صفرين.", hint: "9 - 9 - 0 - 0" },
+      { code: "7531", clue: "أربعة أرقام فردية تنازلية.", hint: "من 7 إلى 1" }
+    ];
+
+    let lvl = Number(localStorage.getItem("fak_lvl") || 0);
+    if (lvl >= levels.length) lvl = 0;
+    let score = Number(localStorage.getItem("fak_score") || 0);
+
+    const inputsBox = document.getElementById("inputsBox");
+    const clueText = document.getElementById("clueText");
+    const hintText = document.getElementById("hintText");
+    const msgText = document.getElementById("msgText");
+    const levelBadge = document.getElementById("levelBadge");
+    const scoreBadge = document.getElementById("scoreBadge");
+
+    function renderLevel() {
+      const current = levels[lvl];
+      levelBadge.textContent = `المرحلة ${lvl + 1} / ${levels.length}`;
+      scoreBadge.textContent = `النقاط: ${score}`;
+      clueText.textContent = current.clue;
+      hintText.textContent = `تلميح: ${current.hint}`;
+      msgText.textContent = "";
+      inputsBox.innerHTML = "";
+
+      for (let i = 0; i < current.code.length; i++) {
+        const inp = document.createElement("input");
+        inp.type = "tel";
+        inp.maxLength = 1;
+        inp.inputMode = "numeric";
+        inp.addEventListener("input", () => {
+          inp.value = inp.value.replace(/[^0-9]/g, "");
+          if (inp.value && inputsBox.children[i + 1]) {
+            inputsBox.children[i + 1].focus();
+          }
+        });
+        inputsBox.appendChild(inp);
+      }
+      inputsBox.children[0]?.focus();
+    }
+
+    document.getElementById("checkBtn").addEventListener("click", () => {
+      const guess = Array.from(inputsBox.querySelectorAll("input")).map(i => i.value).join("");
+      const target = levels[lvl].code;
+      if (guess === target) {
+        score += 100;
+        lvl += 1;
+        localStorage.setItem("fak_score", String(score));
+        if (lvl >= levels.length) {
+          msgText.className = "msg ok";
+          msgText.textContent = "مبروك! أنهيت جميع المراحل.";
+          localStorage.setItem("fak_lvl", "0");
+          lvl = 0;
+          setTimeout(renderLevel, 1800);
+        } else {
+          localStorage.setItem("fak_lvl", String(lvl));
+          msgText.className = "msg ok";
+          msgText.textContent = "تم فك القفل! الانتقال للمرحلة التالية...";
+          setTimeout(renderLevel, 900);
+        }
+      } else {
+        msgText.className = "msg err";
+        msgText.textContent = "الرمز غير صحيح، جرّب خدعة أخرى.";
+      }
+    });
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+
+    renderLevel();
+  </script>
+</body>
+</html>
